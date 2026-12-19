@@ -14,7 +14,7 @@ export const CONFIG = {
   startTimeSeconds: 18, // morning, so the opening dialogue is in soft light
   playerSpeed: 168,
   npcSpeed: 92,
-  gatherRange: 82,
+  gatherRange: 118,
   playerGatherCooldownSeconds: 0.42,
   npcGatherSeconds: 2.4, // provisional
   nodeYield: 5, // provisional: hits before a tree/rock is depleted

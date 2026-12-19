@@ -140,8 +140,11 @@ joyEl.addEventListener('pointerup', joyEnd);
 joyEl.addEventListener('pointercancel', joyEnd);
 
 const actionBtn = $('btn-action');
-actionBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); actionHeld = true; tryGather(); });
-['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => actionBtn.addEventListener(t, () => { actionHeld = false; }));
+const pressAction = (e) => { e.preventDefault(); actionHeld = true; tryGather(); };
+actionBtn.addEventListener('pointerdown', pressAction);
+actionBtn.addEventListener('touchstart', pressAction, { passive: false });
+actionBtn.addEventListener('click', pressAction);
+['pointerup', 'pointercancel', 'pointerleave', 'touchend', 'touchcancel'].forEach((t) => actionBtn.addEventListener(t, () => { actionHeld = false; }));
 document.addEventListener('touchmove', (e) => {
   // Never swallow touches on UI sheets/buttons: on some iOS WebViews a
   // preventDefault here can also eat the tap that should press the button.
@@ -299,7 +302,8 @@ function resize() {
 addEventListener('resize', resize); resize();
 
 function camera() {
-  const zoom = clamp(Math.min(view.w / 430, view.h / 760) * 1.15, 0.72, 1.25);
+  // Pulled back ~20% (Rabi/Saori feedback): see more of the world.
+  const zoom = clamp(Math.min(view.w / 430, view.h / 760) * 0.92, 0.58, 1.0);
   const vw = view.w / zoom; const vh = view.h / zoom;
   return {
     zoom,
@@ -549,6 +553,13 @@ function render(now) {
 
   // nearest gatherable highlight for the player
   const near = nearestNode(state.player.x, state.player.y, null, CONFIG.gatherRange);
+  actionBtn.classList.toggle('ready', !!near && !paused);
+  if (near) {
+    actionBtn.firstChild.textContent = near.kind === 'tree' ? '🪓' : '⛏️';
+    actionBtn.querySelector('span').textContent = near.kind === 'tree' ? '木を採る' : '石を採る';
+  } else {
+    actionBtn.querySelector('span').textContent = '採取';
+  }
   if (near && !paused) {
     ctx.strokeStyle = 'rgba(255,243,214,.95)'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.ellipse(near.x, near.y + 8, 34, 15, 0, 0, Math.PI * 2); ctx.stroke();
@@ -644,8 +655,10 @@ function advanceDialogue() {
   nextDialogue();
 }
 $('dialogue-next').addEventListener('pointerdown', advanceDialogue);
+$('dialogue-next').addEventListener('touchend', advanceDialogue, { passive: true });
 $('dialogue-next').addEventListener('click', advanceDialogue);
 $('dialogue').addEventListener('pointerdown', advanceDialogue);
+$('dialogue').addEventListener('touchend', advanceDialogue, { passive: true });
 
 function openPanel(title, bodyHtml) {
   $('panel-title').textContent = title;
@@ -700,8 +713,8 @@ $('btn-build').addEventListener('click', openBuildPanel);
 
 $('btn-help').addEventListener('click', () => {
   openPanel('あそび方', `<div class="panel-note"><ul>
-    <li>左下のスティック（PCは WASD / 矢印キー）で沙織を動かす。</li>
-    <li>木や石に近づいて右下の「採取」（PCは E / Space）。</li>
+    <li>右下のスティック（PCは WASD / 矢印キー）で沙織を動かす。</li>
+    <li>木や石に近づいて左下の「採取」（PCは E / Space）。近づくとボタンが光るよ。</li>
     <li>ハルは木、メイは石を自動で集めてくれる。夕方に帰ってきて、夜は寝るよ。</li>
     <li>まずは焚き火（木5・石5）、つぎに共同住宅（木20・石10・仮）。</li>
     <li>誰も永久には死なない世界。閉じている間は時間も進まない。</li>

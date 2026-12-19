@@ -2,15 +2,15 @@
 // GitHub Pages subpath (e.g. https://user.github.io/repo/).
 // Bump CACHE_VERSION whenever shipped files change; saves live in
 // localStorage and are independent of this cache.
-const CACHE_VERSION = 'mochi-apocalypse-v0.1.1';
+const CACHE_VERSION = 'mochi-apocalypse-v0.1.2';
 const ASSETS = [
   './',
   './index.html',
-  './style.css',
+  './style.css?v=0.1.2',
   './manifest.webmanifest',
   './src/config.js',
   './src/logic.js',
-  './src/main.js',
+  './src/main.js?v=0.1.2',
   './src/data/characters.js',
   './src/data/buildings.js',
   './assets/icons/icon-192.png',
