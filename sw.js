@@ -2,7 +2,7 @@
 // GitHub Pages subpath (e.g. https://user.github.io/repo/).
 // Bump CACHE_VERSION whenever shipped files change; saves live in
 // localStorage and are independent of this cache.
-const CACHE_VERSION = 'mochi-apocalypse-v0.1.0';
+const CACHE_VERSION = 'mochi-apocalypse-v0.1.1';
 const ASSETS = [
   './',
   './index.html',
@@ -35,6 +35,22 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  // Code and pages are network-first so fixes reach phones promptly;
+  // the cache is the offline fallback. Icons stay cache-first.
+  const networkFirst = event.request.mode === 'navigate'
+    || /\.(?:html|js|css|webmanifest)$/.test(url.pathname);
+  if (networkFirst) {
+    event.respondWith(
+      fetch(event.request).then((response) => {
+        const copy = response.clone();
+        caches.open(CACHE_VERSION).then((cache) => cache.put(event.request, copy));
+        return response;
+      }).catch(() => caches.match(event.request, { ignoreSearch: true })
+        .then((cached) => cached || caches.match('./index.html')))
+    );
+    return;
+  }
   event.respondWith(
     caches.match(event.request, { ignoreSearch: true }).then((cached) => {
       if (cached) return cached;
@@ -42,9 +58,6 @@ self.addEventListener('fetch', (event) => {
         const copy = response.clone();
         caches.open(CACHE_VERSION).then((cache) => cache.put(event.request, copy));
         return response;
-      }).catch(() => {
-        if (event.request.mode === 'navigate') return caches.match('./index.html');
-        throw new Error('offline and not cached');
       });
     })
   );

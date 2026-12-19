@@ -143,7 +143,9 @@ const actionBtn = $('btn-action');
 actionBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); actionHeld = true; tryGather(); });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => actionBtn.addEventListener(t, () => { actionHeld = false; }));
 document.addEventListener('touchmove', (e) => {
-  if (e.target.closest && e.target.closest('#panel')) return; // allow panel scrolling
+  // Never swallow touches on UI sheets/buttons: on some iOS WebViews a
+  // preventDefault here can also eat the tap that should press the button.
+  if (e.target.closest && e.target.closest('#panel, #dialogue, #menu, button')) return;
   e.preventDefault();
 }, { passive: false });
 document.addEventListener('gesturestart', (e) => e.preventDefault());
@@ -609,31 +611,51 @@ function portraitSvg(t) {
   </svg>`;
 }
 let dialogueQueue = [];
+function syncModal() {
+  const open = !$('dialogue').classList.contains('hidden')
+    || !$('panel').classList.contains('hidden');
+  document.body.classList.toggle('modal-open', open);
+  paused = open;
+  return open;
+}
 function showDialogue(lines) {
   dialogueQueue = [...lines];
-  paused = true;
   nextDialogue();
 }
 function nextDialogue() {
   const line = dialogueQueue.shift();
-  if (!line) { $('dialogue').classList.add('hidden'); paused = false; return; }
+  if (!line) { $('dialogue').classList.add('hidden'); syncModal(); return; }
   const t = CHARACTERS[line.id];
   $('dialogue-face').innerHTML = portraitSvg(t);
   $('dialogue-name').textContent = `${t.roleIcon} ${t.name}（${t.role}）`;
   $('dialogue-text').textContent = line.text;
   $('dialogue').classList.remove('hidden');
+  syncModal();
 }
-$('dialogue-next').addEventListener('click', nextDialogue);
+// Advance on pointerdown (not only click) and allow tapping anywhere on the
+// sheet: click synthesis is unreliable in some iOS in-app browsers, which
+// left the player stuck on the opening dialogue. Debounce so the following
+// click event does not skip a line.
+let lastDialogueAdvance = 0;
+function advanceDialogue() {
+  const now = performance.now();
+  if (now - lastDialogueAdvance < 700) return;
+  lastDialogueAdvance = now;
+  nextDialogue();
+}
+$('dialogue-next').addEventListener('pointerdown', advanceDialogue);
+$('dialogue-next').addEventListener('click', advanceDialogue);
+$('dialogue').addEventListener('pointerdown', advanceDialogue);
 
 function openPanel(title, bodyHtml) {
-  paused = true;
   $('panel-title').textContent = title;
   $('panel-body').innerHTML = bodyHtml;
   $('panel').classList.remove('hidden');
+  syncModal();
 }
 function closePanel() {
   $('panel').classList.add('hidden');
-  if ($('dialogue').classList.contains('hidden')) paused = false;
+  syncModal();
 }
 $('panel-close').addEventListener('click', closePanel);
 
@@ -750,7 +772,9 @@ function frame(now) {
   last = now;
   // Hidden page: progression fully stops; elapsed wall time is never caught up.
   if (document.hidden) return;
-  if (!paused) {
+  // Derive pause from the visible sheets every frame, so residents can
+  // never keep working behind an open dialogue/panel.
+  if (!syncModal()) {
     update(dt);
     autosaveTimer += dt;
     if (autosaveTimer >= CONFIG.autosaveSeconds) { autosaveTimer = 0; save(); }

@@ -82,10 +82,14 @@ html, body {
 #btn-action span { font-size: 13px; font-weight: 800; }
 #btn-action:active { transform: scale(.94); }
 
+button { touch-action: manipulation; }
+body.modal-open #joystick,
+body.modal-open #btn-action,
+body.modal-open #menu { visibility: hidden; }
 .sheet {
   position: absolute; left: 50%; transform: translateX(-50%);
   background: var(--paper); border: 2px solid #d8c9a8; border-radius: 22px;
-  box-shadow: 0 10px 30px rgba(50,45,30,.35); z-index: 10;
+  box-shadow: 0 10px 30px rgba(50,45,30,.35); z-index: 100;
 }
 .sheet.hidden { display: none; }
 #dialogue {
@@ -97,9 +101,11 @@ html, body {
 .dialogue-body { flex: 1; min-width: 0; }
 #dialogue-name { font-weight: 800; font-size: 16px; margin-bottom: 4px; }
 #dialogue-text { margin: 0 0 12px; font-size: 16px; line-height: 1.6; }
+#dialogue { cursor: pointer; }
 #dialogue-next, .panel-btn {
   border: none; border-radius: 999px; background: var(--accent); color: #fff8ea;
-  font-family: inherit; font-weight: 800; font-size: 15px; padding: 10px 20px; cursor: pointer;
+  font-family: inherit; font-weight: 800; font-size: 15px; padding: 12px 24px; cursor: pointer;
+  min-height: 48px; position: relative; z-index: 2;
 }
 #dialogue-next:active, .panel-btn:active { transform: scale(.96); }
 
