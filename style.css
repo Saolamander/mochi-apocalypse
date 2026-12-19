@@ -91,7 +91,9 @@ body.modal-open #menu { visibility: hidden; }
   background: var(--paper); border: 2px solid #d8c9a8; border-radius: 22px;
   box-shadow: 0 10px 30px rgba(50,45,30,.35); z-index: 100;
 }
-.sheet.hidden { display: none; }
+/* !important: #dialogue sets display:flex with higher specificity, which
+   otherwise beats .sheet.hidden and the dialogue can never disappear. */
+.sheet.hidden { display: none !important; }
 #dialogue {
   bottom: calc(12px + var(--safe-bottom)); width: min(520px, calc(100vw - 24px));
   display: flex; gap: 10px; padding: 12px;
